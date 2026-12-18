@@ -1,0 +1,12 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+:root { --bg:245 244 239; --surface:255 255 255; --ink:32 35 33; --ink2:41 46 44; --muted:119 125 121; --line:232 232 226; --lime:199 240 0; --danger:196 64 52; color-scheme: light; }
+.dark { --bg:24 27 25; --surface:32 35 33; --ink:240 240 235; --ink2:41 46 44; --muted:150 156 152; --line:52 57 54; --lime:199 240 0; --danger:236 110 96; color-scheme: dark; }
+html, body, #root { height: 100%; }
+body { @apply bg-bg text-ink font-sans antialiased; padding-bottom: env(safe-area-inset-bottom); }
+:focus-visible { outline: 2px solid rgb(var(--lime)); outline-offset: 2px; }
+@keyframes bar { 0%,100% { transform: scaleX(.55) } 50% { transform: scaleX(1) } }
+.mark-anim rect:nth-child(3) { transform-origin: 16px 32px; animation: bar 1.4s ease-in-out infinite; }
+@keyframes shimmer { 100% { transform: translateX(100%) } }
+.skeleton { @apply relative overflow-hidden rounded-ctl bg-line; }
+.skeleton::after { content:''; position:absolute; inset:0; transform:translateX(-100%); background:linear-gradient(90deg,transparent,rgb(var(--surface)/.5),transparent); animation:shimmer 1.3s infinite; }
+@media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }
