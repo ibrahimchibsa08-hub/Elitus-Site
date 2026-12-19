@@ -8,7 +8,7 @@ const when = (d) => d ? new Date(d).toLocaleDateString(undefined, { month: 'long
 
 function Media({ it }) {
   if (it.kind === 'video') return <video key={it.id} controls playsInline preload="metadata" poster={thumb(it) || undefined} src={pub(it.file_path)} className="max-h-full max-w-full" />
-  return <img key={it.id} src={pub(it.file_path)} alt={it.title} className="max-h-full max-w-full object-contain" />
+  return <img key={it.id} src={pub(it.file_path)} alt={it.title || 'Class photo'} className="max-h-full max-w-full object-contain" />
 }
 
 function Viewer({ items, index, go, playing, setPlaying, halls, full, onOpen, onClose }) {
@@ -28,7 +28,7 @@ function Viewer({ items, index, go, playing, setPlaying, halls, full, onOpen, on
       <div className={`flex flex-wrap items-center justify-between gap-4 ${full ? 'p-4' : 'mx-auto mt-5 w-full max-w-3xl'}`}>
         <div className="plaque min-w-0 flex-1 rounded-sm px-5 py-3">
           <p className="text-[10px] font-bold uppercase tracking-[.22em] text-[#4a4d51]">{hall ? `Hall ${ROMAN[halls.indexOf(hall)] || ''} · ${hall.name}` : 'The collection'}{it.taken_on && ` · ${when(it.taken_on)}`}</p>
-          <p className="font-display text-lg font-semibold leading-snug">{it.title}</p>
+          {it.title && <p className="font-display text-lg font-semibold leading-snug">{it.title}</p>}
           {it.caption && <p className="mt-0.5 text-sm text-[#2a2c2f]">{it.caption}</p>}
         </div>
         <div className="flex items-center gap-2">
@@ -84,17 +84,17 @@ export default function Gallery() {
             {items.length ? <>
               <Viewer items={items} index={index} go={go} playing={playing} setPlaying={setPlaying} halls={halls} onOpen={() => setFull(true)} />
               <div className="mx-auto mt-6 flex max-w-3xl gap-2 overflow-x-auto pb-2" aria-label="Catalogue">{items.map((it, n) => (
-                <button key={it.id} onClick={() => setIndex(n)} aria-label={`View ${it.title}`} aria-current={n === index} className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-sm border-2 ${n === index ? 'border-silver' : 'border-transparent opacity-60 hover:opacity-100'}`}>
+                <button key={it.id} onClick={() => setIndex(n)} aria-label={`View ${it.title || 'item'} ${n + 1}`} aria-current={n === index} className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-sm border-2 ${n === index ? 'border-silver' : 'border-transparent opacity-60 hover:opacity-100'}`}>
                   {thumb(it) ? <img src={thumb(it)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span className="grid h-full place-items-center bg-steel"><Film className="h-5 w-5 text-ash" /></span>}
                   {it.kind === 'video' && <Film className="absolute bottom-1 right-1 h-3.5 w-3.5 text-white drop-shadow" />}</button>))}</div>
 
               <h3 className="mt-20 text-center font-display text-2xl font-semibold">The Collection</h3>
               <div className="mt-8 columns-2 gap-5 md:columns-3 lg:columns-4">{items.map((it, n) => (
                 <figure key={it.id} className="mb-5 break-inside-avoid">
-                  <button onClick={() => { setIndex(n); setFull(true) }} aria-label={`Open ${it.title}`} className="frame group relative block w-full text-left"><div className="mat relative overflow-hidden">
-                    {thumb(it) ? <img src={thumb(it)} alt={it.title} loading="lazy" width={it.width || undefined} height={it.height || undefined} className="w-full transition duration-500 group-hover:scale-[1.04]" /> : <div className="grid aspect-video place-items-center bg-steel"><Film className="h-8 w-8 text-ash" /></div>}
+                  <button onClick={() => { setIndex(n); setFull(true) }} aria-label={`Open ${it.title || 'item'} ${n + 1}`} className="frame group relative block w-full text-left"><div className="mat relative overflow-hidden">
+                    {thumb(it) ? <img src={thumb(it)} alt={it.title || 'Class photo'} loading="lazy" width={it.width || undefined} height={it.height || undefined} className="w-full transition duration-500 group-hover:scale-[1.04]" /> : <div className="grid aspect-video place-items-center bg-steel"><Film className="h-8 w-8 text-ash" /></div>}
                     {it.kind === 'video' && <span className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-black/60"><Play className="h-4 w-4" /></span>}</div></button>
-                  <figcaption className="plaque mx-auto -mt-1 w-[88%] rounded-sm px-3 py-1.5 text-center text-xs font-semibold">{it.title}</figcaption>
+                  {it.title && <figcaption className="plaque mx-auto -mt-1 w-[88%] rounded-sm px-3 py-1.5 text-center text-xs font-semibold">{it.title}</figcaption>}
                 </figure>))}</div>
             </> : <p className="py-16 text-center text-ash">This hall is empty for now.</p>}
           </div>

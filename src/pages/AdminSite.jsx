@@ -11,7 +11,6 @@ import { Rows, LoadError, Muted } from '../components/Panel'
 const pub = (p) => (p ? supabase.storage.from('gallery').getPublicUrl(p).data.publicUrl : null)
 const MAX_VIDEO = 50 * 1024 * 1024
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
-const clean = (n) => n.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 80) || 'Untitled'
 
 export default function AdminSite() {
   const { profile } = useAuth(); const admin = profile.role === 'admin'
@@ -68,7 +67,7 @@ function GalleryManager() {
           row = { kind: 'video', file_path: `videos/${id}.${ext}`, width: poster?.w, height: poster?.h }
           if (poster) { await uploadWithProgress('gallery', `thumbs/${id}.jpg`, poster.blob, () => {}); row.thumb_path = `thumbs/${id}.jpg` }
         } else throw new Error('Use photos (JPG, PNG, WebP) or videos (MP4, WebM, MOV).')
-        const { data: it, error: er } = await supabase.from('gallery_items').insert({ ...row, title: clean(f.name), hall_id: hallId, taken_on: date || null, created_by: user.id }).select().single()
+        const { data: it, error: er } = await supabase.from('gallery_items').insert({ ...row, title: null, hall_id: hallId, taken_on: date || null, created_by: user.id }).select().single()
         if (er) throw er
         setData(d => ({ ...d, items: [it, ...d.items] })); patchQ(i, { pct: 100, status: 'done' })
       } catch (e) { patchQ(i, { status: 'failed', msg: e.message || 'Upload failed' }) }
@@ -77,7 +76,7 @@ function GalleryManager() {
   }
   const save = (id, c) => { setData(d => ({ ...d, items: d.items.map(x => x.id === id ? { ...x, ...c } : x) })); supabase.from('gallery_items').update(c).eq('id', id) }
   async function del(it) {
-    if (!window.confirm(`Delete “${it.title}” permanently?`)) return
+    if (!window.confirm(`Delete ${it.title ? `“${it.title}”` : 'this item'} permanently?`)) return
     const { error: er } = await supabase.from('gallery_items').delete().eq('id', it.id)
     if (!er) { await supabase.storage.from('gallery').remove([it.file_path, it.thumb_path].filter(Boolean)); setData(d => ({ ...d, items: d.items.filter(x => x.id !== it.id) })) }
   }
@@ -102,7 +101,7 @@ function GalleryManager() {
         <label onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); !busy && upload(e.dataTransfer.files) }}
           className={`mt-4 flex cursor-pointer flex-col items-center gap-1 rounded-card border-2 border-dashed border-line p-7 text-center hover:border-ink ${busy ? 'pointer-events-none opacity-60' : ''}`}>
           <Upload className="h-6 w-6" /><span className="font-semibold">Tap to choose, or drop files here</span>
-          <span className="text-xs text-muted">Select many at once. Photos are resized automatically. Videos: MP4, WebM or MOV under 50 MB each.</span>
+          <span className="text-xs text-muted">No names needed. Select many at once; photos are resized automatically. Videos: MP4, WebM or MOV under 50 MB each.</span>
           <input ref={input} type="file" multiple hidden accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" onChange={e => e.target.files.length && upload(e.target.files)} /></label>
         {queue.length > 0 && <ul className="mt-4 space-y-2" aria-live="polite">{queue.map((q, i) => (
           <li key={i} className="text-sm"><div className="flex justify-between gap-3"><span className="truncate">{q.name}</span><span className={q.status === 'failed' ? 'text-danger' : 'text-muted'}>{q.status === 'failed' ? 'Failed' : q.status === 'done' ? 'Done' : q.status === 'uploading' ? `${q.pct}%` : q.status}</span></div>
@@ -115,7 +114,7 @@ function GalleryManager() {
           <li key={it.id} className="flex flex-wrap items-center gap-3 py-3">
             <span className="relative h-14 w-20 shrink-0 overflow-hidden rounded-ctl bg-bg">{it.thumb_path || it.kind === 'image' ? <img src={pub(it.thumb_path || it.file_path)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <Film className="m-auto mt-4 h-5 w-5 text-muted" />}{it.kind === 'video' && <Film className="absolute bottom-1 right-1 h-3.5 w-3.5 text-white drop-shadow" />}</span>
             <div className="min-w-0 flex-1 basis-40 space-y-1.5">
-              <input defaultValue={it.title} onBlur={e => e.target.value.trim() && e.target.value !== it.title && save(it.id, { title: e.target.value.trim() })} aria-label="Title" className="h-9 w-full rounded-ctl border border-line bg-surface px-2.5 text-sm font-medium outline-none focus:border-ink" />
+              <input defaultValue={it.title || ''} placeholder="Caption (optional)" onBlur={e => { const v = e.target.value.trim(); if (v !== (it.title || '')) save(it.id, { title: v || null }) }} aria-label="Caption" className="h-9 w-full rounded-ctl border border-line bg-surface px-2.5 text-sm font-medium outline-none focus:border-ink" />
               <select value={it.hall_id || ''} onChange={e => save(it.id, { hall_id: e.target.value || null })} aria-label="Hall" className="h-9 w-full rounded-ctl border border-line bg-surface px-2 text-xs"><option value="">Unclassified</option>{data.halls.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}</select>
             </div>
             <button onClick={() => save(it.id, { published: !it.published })} aria-label={it.published ? 'Hide from website' : 'Show on website'} className="grid h-9 w-9 place-items-center rounded-ctl border border-line hover:bg-line/60">{it.published ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4 text-muted" />}</button>
